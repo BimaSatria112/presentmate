@@ -72,7 +72,19 @@ class DocumentController extends Controller
 
     public function destroy(Request $request, int $id): JsonResponse
     {
-        $this->findOwned($request, $id)->delete();
+        $document = $this->findOwned($request, $id);
+
+        // Proses yang menggantung lebih dari 15 menit tidak lagi dianggap aktif.
+        $busy = $document->generationRuns()
+            ->whereIn('status', ['queued', 'processing'])
+            ->where('created_at', '>', now()->subMinutes(15))
+            ->exists();
+
+        if ($busy) {
+            return $this->error('Dokumen sedang diproses. Tunggu hingga selesai sebelum menghapus.', 409);
+        }
+
+        $document->delete();
 
         return $this->success(null, 'Dokumen berhasil dihapus.');
     }
