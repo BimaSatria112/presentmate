@@ -1,7 +1,9 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import 'reader_screen.dart';
 import '../core/api_exception.dart';
 import '../models/document_models.dart';
 import '../services/document_api.dart';
@@ -32,6 +34,7 @@ class _ResultScreenState extends State<ResultScreen> {
 
   Future<void> _load() async {
     final api = context.read<DocumentApi>();
+
     setState(() {
       _loading = true;
       _error = null;
@@ -51,7 +54,9 @@ class _ResultScreenState extends State<ResultScreen> {
   Future<void> _copy(String text, String message) async {
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
   }
 
   Future<void> _edit(int index) async {
@@ -59,12 +64,28 @@ class _ResultScreenState extends State<ResultScreen> {
     if (items == null) return;
 
     final updated = await Navigator.of(context).push<ScriptItem>(
-      MaterialPageRoute<ScriptItem>(builder: (_) => EditScriptScreen(item: items[index])),
+      MaterialPageRoute<ScriptItem>(
+        builder: (_) => EditScriptScreen(item: items[index]),
+      ),
     );
 
     if (updated != null && mounted) {
       setState(() => items[index] = updated);
     }
+  }
+
+  void _openReader(int index) {
+    final items = _items;
+    if (items == null || items.isEmpty) return;
+
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ReaderScreen(
+          items: items,
+          initialIndex: index,
+        ),
+      ),
+    );
   }
 
   Future<void> _regenerate() async {
@@ -77,43 +98,74 @@ class _ResultScreenState extends State<ResultScreen> {
           'dan memakai jatah pembuatan naskah harian.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
           FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(88, 44)),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(88, 44),
+            ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Lanjut'),
           ),
         ],
       ),
     );
+
     if (confirm != true || !mounted) return;
 
     final api = context.read<DocumentApi>();
+
     try {
       final result = await api.getSections(widget.documentId);
       if (!mounted) return;
+
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => PreviewScreen(document: result.document, sections: result.sections),
+          builder: (_) => PreviewScreen(
+            document: result.document,
+            sections: result.sections,
+          ),
         ),
       );
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.fullMessage)));
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.fullMessage)),
+      );
     }
   }
 
-  Widget _stat(ThemeData theme, IconData icon, String value, String label) {
+  Widget _stat(
+    ThemeData theme,
+    IconData icon,
+    String value,
+    String label,
+  ) {
     return Expanded(
       child: Card(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 14),
           child: Column(
             children: [
-              Icon(icon, size: 20, color: theme.colorScheme.primary),
+              Icon(
+                icon,
+                size: 20,
+                color: theme.colorScheme.primary,
+              ),
               const SizedBox(height: 6),
-              Text(value, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-              Text(label, style: theme.textTheme.bodySmall),
+              Text(
+                value,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              Text(
+                label,
+                style: theme.textTheme.bodySmall,
+              ),
             ],
           ),
         ),
@@ -121,12 +173,22 @@ class _ResultScreenState extends State<ResultScreen> {
     );
   }
 
-  Widget _pill(ThemeData theme, String text, {bool highlight = false}) {
+  Widget _pill(
+    ThemeData theme,
+    String text, {
+    bool highlight = false,
+  }) {
     final scheme = theme.colorScheme;
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 10,
+        vertical: 4,
+      ),
       decoration: BoxDecoration(
-        color: highlight ? scheme.primaryContainer : scheme.surfaceContainerHighest,
+        color: highlight
+            ? scheme.primaryContainer
+            : scheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
@@ -134,13 +196,19 @@ class _ResultScreenState extends State<ResultScreen> {
         style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
-          color: highlight ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
+          color: highlight
+              ? scheme.onPrimaryContainer
+              : scheme.onSurfaceVariant,
         ),
       ),
     );
   }
 
-  Widget _scriptCard(ThemeData theme, List<ScriptItem> items, int i) {
+  Widget _scriptCard(
+    ThemeData theme,
+    List<ScriptItem> items,
+    int i,
+  ) {
     final item = items[i];
 
     return Padding(
@@ -158,49 +226,84 @@ class _ResultScreenState extends State<ResultScreen> {
                     CircleAvatar(
                       radius: 18,
                       backgroundColor: theme.colorScheme.primaryContainer,
-                      child: Icon(Icons.notes_rounded, size: 20, color: theme.colorScheme.onPrimaryContainer),
+                      child: Icon(
+                        Icons.notes_rounded,
+                        size: 20,
+                        color: theme.colorScheme.onPrimaryContainer,
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         item.title,
-                        style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
+
               const SizedBox(height: 10),
+
               Wrap(
                 spacing: 8,
                 children: [
                   _pill(theme, '${item.wordCount} kata'),
-                  if (item.isEdited) _pill(theme, 'Diedit', highlight: true),
+                  if (item.isEdited)
+                    _pill(theme, 'Diedit', highlight: true),
                 ],
               ),
+
               const SizedBox(height: 12),
+
               Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: SelectableText(
                   item.scriptText,
-                  style: theme.textTheme.bodyLarge?.copyWith(height: 1.6),
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    height: 1.6,
+                  ),
                 ),
               ),
+
               const SizedBox(height: 4),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton.icon(
-                    onPressed: () => _copy(item.scriptText, 'Naskah bagian disalin.'),
-                    icon: const Icon(Icons.copy_rounded, size: 18),
-                    label: const Text('Salin'),
-                  ),
-                  TextButton.icon(
-                    onPressed: () => _edit(i),
-                    icon: const Icon(Icons.edit_rounded, size: 18),
-                    label: const Text('Edit'),
-                  ),
-                ],
+
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  children: [
+                    TextButton.icon(
+                      onPressed: () => _openReader(i),
+                      icon: const Icon(
+                        Icons.menu_book_rounded,
+                        size: 18,
+                      ),
+                      label: const Text('Baca'),
+                    ),
+                    TextButton.icon(
+                      onPressed: () => _copy(
+                        item.scriptText,
+                        'Naskah bagian disalin.',
+                      ),
+                      icon: const Icon(
+                        Icons.copy_rounded,
+                        size: 18,
+                      ),
+                      label: const Text('Salin'),
+                    ),
+                    TextButton.icon(
+                      onPressed: () => _edit(i),
+                      icon: const Icon(
+                        Icons.edit_rounded,
+                        size: 18,
+                      ),
+                      label: const Text('Edit'),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -223,6 +326,14 @@ class _ResultScreenState extends State<ResultScreen> {
             icon: const Icon(Icons.refresh_rounded),
             onPressed: _regenerate,
           ),
+
+          if (items != null && items.isNotEmpty)
+            IconButton(
+              tooltip: 'Mode baca',
+              icon: const Icon(Icons.menu_book_rounded),
+              onPressed: () => _openReader(0),
+            ),
+
           if (items != null && items.isNotEmpty)
             IconButton(
               tooltip: 'Salin semua naskah',
@@ -234,8 +345,11 @@ class _ResultScreenState extends State<ResultScreen> {
             ),
         ],
       ),
+
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(
+              child: CircularProgressIndicator(),
+            )
           : _error != null
               ? Center(
                   child: Padding(
@@ -245,7 +359,10 @@ class _ResultScreenState extends State<ResultScreen> {
                       children: [
                         ErrorBanner(_error!),
                         const SizedBox(height: 16),
-                        FilledButton(onPressed: _load, child: const Text('Coba lagi')),
+                        FilledButton(
+                          onPressed: _load,
+                          child: const Text('Coba lagi'),
+                        ),
                       ],
                     ),
                   ),
@@ -253,26 +370,55 @@ class _ResultScreenState extends State<ResultScreen> {
               : ListView(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
                   children: [
-                    Builder(builder: (_) {
-                      final words = items!.fold<int>(0, (sum, e) => sum + e.wordCount);
-                      final minutes = (words / 130).clamp(1, 999).round();
-                      return Row(
-                        children: [
-                          _stat(theme, Icons.view_agenda_outlined, '${items.length}', 'Bagian'),
-                          const SizedBox(width: 10),
-                          _stat(theme, Icons.text_fields_rounded, '$words', 'Kata'),
-                          const SizedBox(width: 10),
-                          _stat(theme, Icons.timer_outlined, '±$minutes', 'Menit bicara'),
-                        ],
-                      );
-                    }),
+                    Builder(
+                      builder: (_) {
+                        final words = items!.fold<int>(
+                          0,
+                          (sum, e) => sum + e.wordCount,
+                        );
+
+                        final minutes = (words / 130)
+                            .clamp(1, 999)
+                            .round();
+
+                        return Row(
+                          children: [
+                            _stat(
+                              theme,
+                              Icons.view_agenda_outlined,
+                              '${items.length}',
+                              'Bagian',
+                            ),
+                            const SizedBox(width: 10),
+                            _stat(
+                              theme,
+                              Icons.text_fields_rounded,
+                              '$words',
+                              'Kata',
+                            ),
+                            const SizedBox(width: 10),
+                            _stat(
+                              theme,
+                              Icons.timer_outlined,
+                              '±$minutes',
+                              'Menit bicara',
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+
                     const SizedBox(height: 14),
+
                     const NoticeBanner(
                       'Naskah ini adalah draf bantuan AI. Periksa kembali ketepatan isi, istilah, '
                       'dan angka sebelum dipakai untuk presentasi.',
                     ),
+
                     const SizedBox(height: 16),
-                    for (var i = 0; i < items!.length; i++) _scriptCard(theme, items, i),
+
+                    for (var i = 0; i < items!.length; i++)
+                      _scriptCard(theme, items, i),
                   ],
                 ),
     );

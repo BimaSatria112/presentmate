@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'core/api_client.dart';
+import 'core/prefs.dart';
 import 'core/theme.dart';
 import 'providers/auth_provider.dart';
 import 'providers/documents_provider.dart';
@@ -20,6 +21,7 @@ void main() {
       providers: [
         Provider<ApiClient>.value(value: api),
         Provider<DocumentApi>.value(value: documentApi),
+        Provider<AppPrefs>(create: (_) => AppPrefs()),
         ChangeNotifierProvider<AuthProvider>(create: (_) => AuthProvider(api, tokens)..init()),
         ChangeNotifierProvider<DocumentsProvider>(create: (_) => DocumentsProvider(documentApi)),
       ],
