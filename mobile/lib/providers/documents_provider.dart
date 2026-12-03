@@ -10,6 +10,7 @@ class DocumentsProvider extends ChangeNotifier {
   final DocumentApi _api;
 
   List<DocumentInfo> items = [];
+  UsageInfo? usage;
   bool loading = false;
   String? error;
 
@@ -22,6 +23,13 @@ class DocumentsProvider extends ChangeNotifier {
       items = await _api.listDocuments();
     } on ApiException catch (e) {
       error = e.fullMessage;
+    }
+
+    // Info jatah tidak kritis: bila gagal, daftar dokumen tetap tampil.
+    try {
+      usage = await _api.getUsage();
+    } on ApiException {
+      // Dibiarkan memakai nilai terakhir.
     }
 
     loading = false;
@@ -37,6 +45,7 @@ class DocumentsProvider extends ChangeNotifier {
   /// Dipanggil saat dashboard dibuka agar data akun sebelumnya tidak sempat tampil.
   void clear() {
     items = [];
+    usage = null;
     error = null;
     notifyListeners();
   }

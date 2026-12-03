@@ -108,3 +108,17 @@ class ScriptItem {
         wordCount: j['word_count'] as int,
       );
 }
+
+class UsageInfo {
+  const UsageInfo({required this.limit, required this.used, required this.remaining});
+
+  final int limit;
+  final int used;
+  final int remaining;
+
+  factory UsageInfo.fromJson(Map<String, dynamic> j) => UsageInfo(
+        limit: j['limit'] as int,
+        used: j['used'] as int,
+        remaining: j['remaining'] as int,
+      );
+}

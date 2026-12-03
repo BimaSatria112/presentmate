@@ -1,3 +1,4 @@
+
 import 'package:dio/dio.dart';
 
 import '../core/api_client.dart';
@@ -55,11 +56,15 @@ class DocumentApi {
     return RunInfo.fromJson(res['data']['run'] as Map<String, dynamic>);
   }
 
-  Future<List<ScriptItem>> getScripts(int documentId) async {
+  Future<ScriptsResult> getScripts(int documentId) async {
     final res = await _api.request('GET', '/documents/$documentId/scripts');
-    return (res['data']['items'] as List)
-        .map((e) => ScriptItem.fromJson(e as Map<String, dynamic>))
-        .toList();
+    final data = res['data'] as Map<String, dynamic>;
+    final run = data['run'] as Map<String, dynamic>?;
+
+    return ScriptsResult(
+      (data['items'] as List).map((e) => ScriptItem.fromJson(e as Map<String, dynamic>)).toList(),
+      (run?['target_minutes'] as int?) ?? 0,
+    );
   }
 
   Future<ScriptItem> updateScript(int scriptId, String text) async {
@@ -100,4 +105,16 @@ class DocumentApi {
   Future<void> deleteDocument(int documentId) async {
     await _api.request('DELETE', '/documents/$documentId');
   }
+
+  Future<UsageInfo> getUsage() async {
+    final res = await _api.request('GET', '/usage');
+    return UsageInfo.fromJson(res['data']['usage'] as Map<String, dynamic>);
+  }
+}
+
+class ScriptsResult {
+  const ScriptsResult(this.items, this.targetMinutes);
+
+  final List<ScriptItem> items;
+  final int targetMinutes;
 }

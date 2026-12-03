@@ -11,15 +11,9 @@ class QuotaService
     /** Proses gagal karena penyebab ini tidak mengurangi jatah pengguna. */
     private const NOT_COUNTED = ['quota_exceeded', 'provider_unavailable', 'not_configured'];
 
-    public function __construct(private AiProvider $provider)
+    public function usedToday(User $user): int
     {
-    }
-
-    public function assertCanStart(User $user): void
-    {
-        $limit = (int) config('presentmate.ai.user_daily_limit');
-
-        $used = GenerationRun::where('user_id', $user->id)
+        return GenerationRun::where('user_id', $user->id)
             ->whereDate('created_at', today())
             ->where(function ($q) {
                 $q->where('status', '!=', 'failed')
@@ -27,14 +21,32 @@ class QuotaService
                     ->orWhereNotIn('error_code', self::NOT_COUNTED);
             })
             ->count();
+    }
 
-        if ($used >= $limit) {
+    /** @return array{limit: int, used: int, remaining: int} */
+    public function userUsage(User $user): array
+    {
+        $limit = (int) config('presentmate.ai.user_daily_limit');
+        $used = $this->usedToday($user);
+
+        return [
+            'limit' => $limit,
+            'used' => $used,
+            'remaining' => max(0, $limit - $used),
+        ];
+    }
+
+    public function assertCanStart(User $user): void
+    {
+        $usage = $this->userUsage($user);
+
+        if ($usage['remaining'] <= 0) {
             throw AiGenerationException::quota(
-                "Batas pembuatan naskah hari ini sudah tercapai ({$limit} kali per hari). Silakan coba lagi besok."
+                "Batas pembuatan naskah hari ini sudah tercapai ({$usage['limit']} kali per hari). Silakan coba lagi besok."
             );
         }
 
-        if ($this->provider->consumesQuota()) {
+        if (app(AiProvider::class)->consumesQuota()) {
             $this->assertGlobalAvailable();
         }
     }

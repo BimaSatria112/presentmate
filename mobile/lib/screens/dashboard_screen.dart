@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -45,7 +46,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     if (doc.status == 'completed') {
       await Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => ResultScreen(documentId: doc.id)),
+        MaterialPageRoute<void>(
+          builder: (_) => ResultScreen(documentId: doc.id),
+        ),
       );
       return;
     }
@@ -58,12 +61,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
       if (!mounted) return;
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => PreviewScreen(document: result.document, sections: result.sections),
+          builder: (_) => PreviewScreen(
+            document: result.document,
+            sections: result.sections,
+          ),
         ),
       );
     } on ApiException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.fullMessage)));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.fullMessage)),
+        );
       }
     } finally {
       if (mounted) setState(() => _openingId = null);
@@ -75,17 +83,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Hapus dokumen?'),
-        content: Text('"${doc.originalName}" beserta seluruh naskahnya akan dihapus dan tidak dapat dikembalikan.'),
+        content: Text(
+          '"${doc.originalName}" beserta seluruh naskahnya akan dihapus dan tidak dapat dikembalikan.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
           FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(88, 44)),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(88, 44),
+            ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Hapus'),
           ),
         ],
       ),
     );
+
     if (ok != true || !mounted) return;
 
     final provider = context.read<DocumentsProvider>();
@@ -93,9 +109,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     try {
       await provider.delete(doc.id);
-      messenger.showSnackBar(const SnackBar(content: Text('Dokumen dihapus.')));
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Dokumen dihapus.')),
+      );
     } on ApiException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.fullMessage)));
+      messenger.showSnackBar(
+        SnackBar(content: Text(e.fullMessage)),
+      );
     }
   }
 
@@ -104,11 +124,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Keluar dari akun?'),
-        content: const Text('Anda perlu masuk lagi untuk membuka riwayat naskah.'),
+        content: const Text(
+          'Anda perlu masuk lagi untuk membuka riwayat naskah.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
           FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(88, 44)),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(88, 44),
+            ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Keluar'),
           ),
@@ -128,18 +155,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
         gradient: kBrandGradient,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
-          BoxShadow(color: kBrandPrimary.withValues(alpha: 0.3), blurRadius: 20, offset: const Offset(0, 10)),
+          BoxShadow(
+            color: kBrandPrimary.withValues(alpha: 0.3),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Halo, $name!',
-              style: theme.textTheme.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.bold)),
+          Text(
+            'Halo, $name!',
+            style: theme.textTheme.headlineSmall?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
           const SizedBox(height: 6),
           Text(
             'Unggah dokumen PPTX atau DOCX, lalu dapatkan naskah presentasi yang siap dipakai.',
-            style: theme.textTheme.bodyMedium?.copyWith(color: Colors.white.withValues(alpha: 0.9)),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: Colors.white.withValues(alpha: 0.9),
+            ),
           ),
           const SizedBox(height: 18),
           FilledButton.icon(
@@ -150,7 +188,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
             icon: const Icon(Icons.add_rounded),
             label: const Text('Buat naskah baru'),
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const UploadScreen()),
+              MaterialPageRoute<void>(
+                builder: (_) => const UploadScreen(),
+              ),
             ),
           ),
         ],
@@ -158,9 +198,69 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  Widget _quotaCard(ThemeData theme, UsageInfo u) {
+    final scheme = theme.colorScheme;
+    final empty = u.remaining <= 0;
+    final low = !empty && u.remaining == 1 && u.limit > 1;
+    final color = empty
+        ? scheme.error
+        : (low
+            ? const Color(0xFFB45309)
+            : const Color(0xFF15803D));
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            Icon(
+              empty
+                  ? Icons.hourglass_bottom_rounded
+                  : Icons.bolt_rounded,
+              color: color,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    empty
+                        ? 'Jatah naskah hari ini habis'
+                        : 'Sisa jatah naskah hari ini: ${u.remaining} dari ${u.limit}',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: LinearProgressIndicator(
+                      value: u.limit == 0 ? 0 : u.remaining / u.limit,
+                      minHeight: 6,
+                      color: color,
+                      backgroundColor: color.withValues(alpha: 0.12),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Jatah diperbarui setiap tengah malam (WIB).',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _docTile(ThemeData theme, DocumentInfo d) {
     final isPptx = d.fileType == 'pptx';
-    final color = isPptx ? const Color(0xFFEA580C) : const Color(0xFF2563EB);
+    final color = isPptx
+        ? const Color(0xFFEA580C)
+        : const Color(0xFF2563EB);
     final unit = isPptx ? 'slide' : 'bagian';
 
     return Padding(
@@ -180,7 +280,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     color: color.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: Icon(isPptx ? Icons.slideshow_rounded : Icons.description_rounded, color: color),
+                  child: Icon(
+                    isPptx
+                        ? Icons.slideshow_rounded
+                        : Icons.description_rounded,
+                    color: color,
+                  ),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -191,7 +296,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         d.originalName,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                       const SizedBox(height: 6),
                       Wrap(
@@ -200,18 +307,30 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           StatusChip(d.status),
-                          Text('${d.totalSections} $unit', style: theme.textTheme.bodySmall),
+                          Text(
+                            '${d.totalSections} $unit',
+                            style: theme.textTheme.bodySmall,
+                          ),
                         ],
                       ),
                       const SizedBox(height: 4),
-                      Text(_date(d.createdAt), style: theme.textTheme.bodySmall),
+                      Text(
+                        _date(d.createdAt),
+                        style: theme.textTheme.bodySmall,
+                      ),
                     ],
                   ),
                 ),
                 _openingId == d.id
                     ? const Padding(
                         padding: EdgeInsets.all(12),
-                        child: SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+                        child: SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                          ),
+                        ),
                       )
                     : PopupMenuButton<String>(
                         tooltip: 'Opsi',
@@ -219,7 +338,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           if (v == 'delete') _confirmDelete(d);
                         },
                         itemBuilder: (_) => const [
-                          PopupMenuItem(value: 'delete', child: Text('Hapus')),
+                          PopupMenuItem(
+                            value: 'delete',
+                            child: Text('Hapus'),
+                          ),
                         ],
                       ),
               ],
@@ -240,26 +362,41 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (docs.loading && docs.items.isEmpty) {
       history = const Padding(
         padding: EdgeInsets.all(32),
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(
+          child: CircularProgressIndicator(),
+        ),
       );
     } else if (docs.error != null && docs.items.isEmpty) {
       history = Column(
         children: [
           ErrorBanner(docs.error!),
           const SizedBox(height: 12),
-          OutlinedButton(onPressed: docs.refresh, child: const Text('Coba lagi')),
+          OutlinedButton(
+            onPressed: docs.refresh,
+            child: const Text('Coba lagi'),
+          ),
         ],
       );
     } else if (docs.items.isEmpty) {
       history = Card(
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 24),
+          padding: const EdgeInsets.symmetric(
+            vertical: 32,
+            horizontal: 24,
+          ),
           child: Center(
             child: Column(
               children: [
-                Icon(Icons.auto_stories_outlined, size: 48, color: theme.colorScheme.outline),
+                Icon(
+                  Icons.auto_stories_outlined,
+                  size: 48,
+                  color: theme.colorScheme.outline,
+                ),
                 const SizedBox(height: 12),
-                Text('Belum ada dokumen', style: theme.textTheme.titleSmall),
+                Text(
+                  'Belum ada dokumen',
+                  style: theme.textTheme.titleSmall,
+                ),
                 const SizedBox(height: 4),
                 Text(
                   'Mulai dengan menekan "Buat naskah baru".',
@@ -274,7 +411,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
     } else {
       history = Column(
         children: [
-          if (docs.error != null) ...[ErrorBanner(docs.error!), const SizedBox(height: 12)],
+          if (docs.error != null) ...[
+            ErrorBanner(docs.error!),
+            const SizedBox(height: 12),
+          ],
           for (final d in docs.items) _docTile(theme, d),
         ],
       );
@@ -284,7 +424,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
       appBar: AppBar(
         title: const Text('PresentMate'),
         actions: [
-          IconButton(tooltip: 'Keluar', icon: const Icon(Icons.logout_rounded), onPressed: _confirmLogout),
+          IconButton(
+            tooltip: 'Keluar',
+            icon: const Icon(Icons.logout_rounded),
+            onPressed: _confirmLogout,
+          ),
         ],
       ),
       body: RefreshIndicator(
@@ -294,14 +438,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           children: [
             _header(theme, user?.name ?? ''),
+            if (docs.usage != null) ...[
+              const SizedBox(height: 14),
+              _quotaCard(theme, docs.usage!),
+            ],
             const SizedBox(height: 28),
             Row(
               children: [
                 Expanded(
-                  child: Text('Riwayat', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                  child: Text(
+                    'Riwayat',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
                 if (docs.items.isNotEmpty)
-                  Text('${docs.items.length} dokumen', style: theme.textTheme.bodySmall),
+                  Text(
+                    '${docs.items.length} dokumen',
+                    style: theme.textTheme.bodySmall,
+                  ),
               ],
             ),
             const SizedBox(height: 12),

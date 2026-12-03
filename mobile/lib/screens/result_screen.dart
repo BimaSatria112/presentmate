@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import 'practice_screen.dart';
 import 'reader_screen.dart';
 import '../core/api_exception.dart';
 import '../models/document_models.dart';
@@ -25,6 +26,7 @@ class _ResultScreenState extends State<ResultScreen> {
   List<ScriptItem>? _items;
   String? _error;
   bool _loading = true;
+  int _targetMinutes = 0;
 
   @override
   void initState() {
@@ -41,9 +43,12 @@ class _ResultScreenState extends State<ResultScreen> {
     });
 
     try {
-      final items = await api.getScripts(widget.documentId);
+      final result = await api.getScripts(widget.documentId);
       if (!mounted) return;
-      setState(() => _items = items);
+      setState(() {
+        _items = result.items;
+        _targetMinutes = result.targetMinutes;
+      });
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.fullMessage);
     } finally {
@@ -83,6 +88,20 @@ class _ResultScreenState extends State<ResultScreen> {
         builder: (_) => ReaderScreen(
           items: items,
           initialIndex: index,
+        ),
+      ),
+    );
+  }
+
+  void _openPractice() {
+    final items = _items;
+    if (items == null || items.isEmpty) return;
+
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PracticeScreen(
+          items: items,
+          targetMinutes: _targetMinutes,
         ),
       ),
     );
@@ -321,28 +340,42 @@ class _ResultScreenState extends State<ResultScreen> {
       appBar: AppBar(
         title: const Text('Naskah presentasi'),
         actions: [
-          IconButton(
-            tooltip: 'Buat ulang naskah',
-            icon: const Icon(Icons.refresh_rounded),
-            onPressed: _regenerate,
-          ),
-
-          if (items != null && items.isNotEmpty)
+          if (items != null && items.isNotEmpty) ...[
+            IconButton(
+              tooltip: 'Latihan baca',
+              icon: const Icon(Icons.mic_none_rounded),
+              onPressed: _openPractice,
+            ),
             IconButton(
               tooltip: 'Mode baca',
               icon: const Icon(Icons.menu_book_rounded),
               onPressed: () => _openReader(0),
             ),
-
-          if (items != null && items.isNotEmpty)
-            IconButton(
-              tooltip: 'Salin semua naskah',
-              icon: const Icon(Icons.copy_all_rounded),
-              onPressed: () => _copy(
-                items.map((e) => '${e.title}\n${e.scriptText}').join('\n\n'),
-                'Seluruh naskah disalin.',
+          ],
+          PopupMenuButton<String>(
+            tooltip: 'Opsi lain',
+            onSelected: (v) {
+              if (v == 'copy_all' && items != null) {
+                _copy(
+                  items.map((e) => '${e.title}\n${e.scriptText}').join('\n\n'),
+                  'Seluruh naskah disalin.',
+                );
+              } else if (v == 'regenerate') {
+                _regenerate();
+              }
+            },
+            itemBuilder: (_) => [
+              if (items != null && items.isNotEmpty)
+                const PopupMenuItem(
+                  value: 'copy_all',
+                  child: Text('Salin semua naskah'),
+                ),
+              const PopupMenuItem(
+                value: 'regenerate',
+                child: Text('Buat ulang naskah'),
               ),
-            ),
+            ],
+          ),
         ],
       ),
 
